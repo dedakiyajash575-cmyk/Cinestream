@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CineStream - Watch Movies & Shows</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<style>
+:root {
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #12121a;
+  --bg-card: #1a1a26;
+  --bg-modal: #161622;
+  --accent: #e50914;
+  --accent-hover: #ff1a1a;
+  --accent2: #f5a623;
+  --text-primary: #ffffff;
+  --text-secondary: #a0a0b8;
+  --text-muted: #5a5a78;
+  --border: rgba(255,255,255,0.07);
+  --glass: rgba(255,255,255,0.04);
+  --glass-border: rgba(255,255,255,0.1);
+  --shadow: 0 8px 32px rgba(0,0,0,0.6);
+  --radius: 12px;
+  --nav-h: 68px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Outfit',sans-serif;
+  background:var(--bg-primary);
+  color:var(--text-primary);
+  overflow-x:hidden;
+  min-height:100vh;
+}
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:var(--bg-secondary);}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px;}
+
+/* ── LOADER ── */
+#loader{
+  position:fixed;inset:0;background:var(--bg-primary);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:9999;transition:opacity .5s ease;
+}
+#loader .logo-text{font-family:'Bebas Neue',cursive;font-size:3rem;color:var(--accent);letter-spacing:4px;}
+.spinner{width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin-top:24px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+#loader.hidden{opacity:0;pointer-events:none;}
+
+/* ── NAVBAR ── */
+#navbar{
+  position:fixed;top:0;left:0;right:0;height:var(--nav-h);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 32px;z-index:100;
+  background:linear-gradient(180deg,rgba(10,10,15,.97) 0%,transparent 100%);
+  transition:background .3s;backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+}
+#navbar.scrolled{background:rgba(10,10,15,.98);}
+.nav-logo{font-family:'Bebas Neue',cursive;font-size:1.9rem;color:var(--accent);letter-spacing:3px;cursor:pointer;text-decoration:none;}
+.nav-links{display:flex;gap:28px;list-style:none;}
+.nav-links a{color:var(--text-secondary);text-decoration:none;font-size:.9rem;font-weight:500;transition:color .2s;position:relative;}
+.nav-links a:hover,.nav-links a.active{color:var(--text-primary);}
+.nav-links a.active::after{content:'';position:absolute;bottom:-4px;left:0;right:0;height:2px;background:var(--accent);border-radius:2px;}
+.nav-right{display:flex;align-items:center;gap:16px;}
+.search-wrap{position:relative;display:flex;align-items:center;}
+.search-wrap input{
+  background:var(--glass);border:1px solid var(--glass-border);
+  color:var(--text-primary);border-radius:24px;padding:8px 40px 8px 16px;
+  font-family:'Outfit',sans-serif;font-size:.85rem;width:0;
+  transition:width .3s ease,opacity .3s;opacity:0;pointer-events:none;
+}
+.search-wrap.open input{width:220px;opacity:1;pointer-events:all;}
+.search-wrap .search-icon{
+  position:absolute;right:10px;color:var(--text-secondary);cursor:pointer;
+  background:none;border:none;font-size:1rem;transition:color .2s;
+}
+.search-wrap .search-icon:hover{color:var(--accent);}
+.btn-auth{
+  background:var(--accent);color:#fff;border:none;border-radius:8px;
+  padding:8px 20px;font-family:'Outfit',sans-serif;font-weight:600;
+  font-size:.85rem;cursor:pointer;transition:background .2s,transform .1s;
+}
+.btn-auth:hover{background:var(--accent-hover);transform:translateY(-1px);}
+.avatar-btn{
+  width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#ff6b35);
+  border:2px solid var(--glass-border);cursor:pointer;display:flex;
+  align-items:center;justify-content:center;font-weight:700;font-size:.9rem;
+  position:relative;
+}
+.dropdown-menu{
+  position:absolute;top:48px;right:0;background:var(--bg-card);
+  border:1px solid var(--glass-border);border-radius:var(--radius);
+  min-width:180px;overflow:hidden;display:none;
+  box-shadow:var(--shadow);z-index:200;
+}
+.dropdown-menu.show{display:block;animation:fadeDown .2s ease;}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
+.dropdown-menu a,.dropdown-menu button{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 16px;color:var(--text-secondary);
+  text-decoration:none;font-size:.875rem;
+  background:none;border:none;width:100%;cursor:pointer;font-family:'Outfit',sans-serif;
+  transition:background .15s,color .15s;
+}
+.dropdown-menu a:hover,.dropdown-menu button:hover{background:var(--glass);color:var(--text-primary);}
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;background:none;border:none;padding:4px;}
+.hamburger span{display:block;width:24px;height:2px;background:var(--text-primary);border-radius:2px;transition:all .3s;}
+
+/* ── HERO ── */
+#hero{
+  position:relative;height:90vh;min-height:520px;
+  display:flex;align-items:flex-end;padding:80px 48px;overflow:hidden;
+}
+.hero-bg{
+  position:absolute;inset:0;background-size:cover;background-position:center top;
+  transition:background-image .5s ease;
+}
+.hero-bg::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,rgba(10,10,15,.95) 30%,transparent 70%),
+             linear-gradient(0deg,rgba(10,10,15,.9) 0%,transparent 50%);
+}
+.hero-content{position:relative;max-width:560px;z-index:2;}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(229,9,20,.15);border:1px solid rgba(229,9,20,.3);
+  color:var(--accent);border-radius:20px;padding:4px 14px;
+  font-size:.75rem;font-weight:600;letter-spacing:1px;text-transform:uppercase;
+  margin-bottom:16px;
+}
+.hero-title{font-family:'Bebas Neue',cursive;font-size:clamp(2.5rem,6vw,4.5rem);line-height:1.05;margin-bottom:16px;letter-spacing:2px;}
+.hero-meta{display:flex;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wrap;}
+.hero-rating{color:var(--accent2);font-weight:700;}
+.hero-year,.hero-genre,.hero-dur{color:var(--text-secondary);font-size:.875rem;}
+.hero-desc{color:var(--text-secondary);font-size:.95rem;line-height:1.7;margin-bottom:28px;max-width:460px;}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap;}
+.btn-play{
+  display:flex;align-items:center;gap:10px;
+  background:var(--accent);color:#fff;border:none;border-radius:10px;
+  padding:13px 28px;font-family:'Outfit',sans-serif;font-weight:700;font-size:1rem;
+  cursor:pointer;transition:all .2s;
+}
+.btn-play:hover{background:var(--accent-hover);transform:translateY(-2px);box-shadow:0 8px 24px rgba(229,9,20,.4);}
+.btn-info{
+  display:flex;align-items:center;gap:10px;
+  background:rgba(255,255,255,.12);color:#fff;border:1px solid var(--glass-border);
+  border-radius:10px;padding:13px 28px;font-family:'Outfit',sans-serif;font-weight:600;font-size:1rem;
+  cursor:pointer;transition:all .2s;backdrop-filter:blur(8px);
+}
+.btn-info:hover{background:rgba(255,255,255,.2);transform:translateY(-2px);}
+.hero-dots{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:2;}
+.hero-dot{width:8px;height:8px;border-radius:50%;background:var(--text-muted);cursor:pointer;transition:all .3s;}
+.hero-dot.active{background:var(--accent);width:24px;border-radius:4px;}
+
+/* ── SECTIONS ── */
+.section{padding:40px 32px;max-width:1600px;margin:0 auto;}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.section-title{font-family:'Bebas Neue',cursive;font-size:1.6rem;letter-spacing:2px;display:flex;align-items:center;gap:12px;}
+.section-title .dot{width:6px;height:20px;background:var(--accent);border-radius:3px;}
+.see-all{color:var(--text-secondary);font-size:.85rem;font-weight:500;cursor:pointer;transition:color .2s;background:none;border:none;font-family:'Outfit',sans-serif;}
+.see-all:hover{color:var(--accent);}
+
+/* ── CAROUSEL ── */
+.carousel-wrap{position:relative;}
+.carousel{display:flex;gap:16px;overflow-x:auto;padding-bottom:8px;scroll-behavior:smooth;}
+.carousel::-webkit-scrollbar{height:3px;}
+.carousel::-webkit-scrollbar-thumb{background:var(--accent);}
+.carousel-btn{
+  position:absolute;top:50%;transform:translateY(-50%);
+  background:rgba(10,10,15,.85);border:1px solid var(--glass-border);
+  color:#fff;width:40px;height:40px;border-radius:50%;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;z-index:5;
+  transition:all .2s;backdrop-filter:blur(8px);
+}
+.carousel-btn:hover{background:var(--accent);border-color:var(--accent);}
+.carousel-btn.prev{left:-20px;}
+.carousel-btn.next{right:-20px;}
+
+/* ── MOVIE CARD ── */
+.movie-card{
+  flex:0 0 180px;position:relative;border-radius:var(--radius);overflow:hidden;
+  cursor:pointer;transition:transform .25s ease,box-shadow .25s ease;
+  background:var(--bg-card);
+}
+.movie-card:hover{transform:scale(1.06) translateY(-4px);box-shadow:0 20px 40px rgba(0,0,0,.7);z-index:2;}
+.movie-card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;}
+.movie-card-overlay{
+  position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,10,15,.95) 0%,rgba(10,10,15,.3) 50%,transparent 70%);
+  display:flex;flex-direction:column;justify-content:flex-end;padding:12px;
+  opacity:0;transition:opacity .25s;
+}
+.movie-card:hover .movie-card-overlay{opacity:1;}
+.movie-card-title{font-size:.8rem;font-weight:600;line-height:1.3;margin-bottom:4px;}
+.movie-card-meta{display:flex;align-items:center;justify-content:space-between;}
+.movie-card-rating{color:var(--accent2);font-size:.75rem;font-weight:700;}
+.movie-card-year{color:var(--text-muted);font-size:.7rem;}
+.card-play-btn{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);
+  width:44px;height:44px;border-radius:50%;background:rgba(229,9,20,.85);
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .2s;color:#fff;font-size:1rem;
+}
+.movie-card:hover .card-play-btn{transform:translate(-50%,-50%) scale(1);}
+.lock-badge{
+  position:absolute;top:8px;right:8px;background:rgba(245,166,35,.15);
+  border:1px solid rgba(245,166,35,.4);border-radius:6px;padding:2px 8px;
+  font-size:.65rem;font-weight:700;color:var(--accent2);
+}
+
+/* ── CATEGORIES ── */
+.cat-pills{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px;}
+.cat-pill{
+  background:var(--bg-card);border:1px solid var(--border);
+  color:var(--text-secondary);border-radius:24px;
+  padding:7px 18px;font-size:.85rem;font-weight:500;cursor:pointer;
+  transition:all .2s;
+}
+.cat-pill:hover,.cat-pill.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+/* ── SUBSCRIPTION SECTION ── */
+#plans{background:linear-gradient(180deg,var(--bg-primary),var(--bg-secondary) 50%,var(--bg-primary));padding:80px 32px;}
+.plans-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;max-width:900px;margin:0 auto;}
+.plan-card{
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:16px;padding:32px 28px;position:relative;overflow:hidden;
+  transition:transform .25s,box-shadow .25s;
+}
+.plan-card:hover{transform:translateY(-6px);box-shadow:0 24px 48px rgba(0,0,0,.5);}
+.plan-card.popular{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 8px 32px rgba(229,9,20,.2);}
+.plan-card.popular::before{
+  content:'MOST POPULAR';position:absolute;top:16px;right:-28px;
+  background:var(--accent);color:#fff;font-size:.65rem;font-weight:700;
+  letter-spacing:1px;padding:4px 40px;transform:rotate(45deg);
+}
+.plan-name{font-family:'Bebas Neue',cursive;font-size:1.6rem;letter-spacing:2px;margin-bottom:8px;}
+.plan-price{margin-bottom:20px;}
+.plan-price .amount{font-size:2.8rem;font-weight:800;color:var(--accent);}
+.plan-price .period{color:var(--text-muted);font-size:.85rem;}
+.plan-features{list-style:none;display:flex;flex-direction:column;gap:10px;margin-bottom:28px;}
+.plan-features li{display:flex;align-items:center;gap:10px;font-size:.875rem;color:var(--text-secondary);}
+.plan-features li i{color:var(--accent);width:16px;}
+.plan-features li.off{color:var(--text-muted);text-decoration:line-through;}
+.plan-features li.off i{color:var(--text-muted);}
+.btn-plan{
+  width:100%;padding:12px;border-radius:10px;font-family:'Outfit',sans-serif;
+  font-weight:700;font-size:.9rem;cursor:pointer;transition:all .2s;border:none;
+}
+.btn-plan.primary{background:var(--accent);color:#fff;}
+.btn-plan.primary:hover{background:var(--accent-hover);transform:translateY(-1px);}
+.btn-plan.secondary{background:var(--glass);color:var(--text-primary);border:1px solid var(--border);}
+.btn-plan.secondary:hover{background:rgba(255,255,255,.1);}
+
+/* ── MODALS ── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.8);
+  z-index:1000;display:flex;align-items:center;justify-content:center;
+  padding:20px;backdrop-filter:blur(8px);
+  opacity:0;pointer-events:none;transition:opacity .3s;
+}
+.modal-overlay.show{opacity:1;pointer-events:all;}
+.modal{
+  background:var(--bg-modal);border:1px solid var(--glass-border);
+  border-radius:20px;padding:36px;width:100%;max-width:440px;
+  transform:scale(.95) translateY(20px);transition:transform .3s;
+  position:relative;
+}
+.modal-overlay.show .modal{transform:scale(1) translateY(0);}
+.modal-close{
+  position:absolute;top:16px;right:16px;
+  background:var(--glass);border:none;color:var(--text-secondary);
+  width:32px;height:32px;border-radius:50%;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .2s;
+}
+.modal-close:hover{background:var(--accent);color:#fff;}
+.modal h2{font-family:'Bebas Neue',cursive;font-size:2rem;letter-spacing:2px;margin-bottom:8px;}
+.modal p.sub{color:var(--text-muted);font-size:.875rem;margin-bottom:28px;}
+.form-group{margin-bottom:18px;}
+.form-group label{display:block;font-size:.8rem;font-weight:600;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px;}
+.form-group input{
+  width:100%;background:var(--glass);border:1px solid var(--border);
+  border-radius:10px;padding:12px 16px;color:var(--text-primary);
+  font-family:'Outfit',sans-serif;font-size:.9rem;transition:border-color .2s;
+}
+.form-group input:focus{outline:none;border-color:var(--accent);}
+.btn-submit{
+  width:100%;background:var(--accent);color:#fff;border:none;
+  border-radius:10px;padding:14px;font-family:'Outfit',sans-serif;
+  font-weight:700;font-size:1rem;cursor:pointer;transition:all .2s;
+  margin-top:8px;
+}
+.btn-submit:hover{background:var(--accent-hover);transform:translateY(-1px);}
+.modal-switch{text-align:center;margin-top:20px;color:var(--text-muted);font-size:.875rem;}
+.modal-switch a{color:var(--accent);cursor:pointer;font-weight:600;text-decoration:none;}
+.modal-error{background:rgba(229,9,20,.1);border:1px solid rgba(229,9,20,.3);color:#ff6b6b;border-radius:8px;padding:10px 14px;font-size:.82rem;margin-bottom:12px;display:none;}
+.modal-error.show{display:block;}
+
+/* ── VIDEO MODAL ── */
+#videoModal{position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:2000;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;}
+#videoModal.show{display:flex;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.video-container{width:100%;max-width:960px;background:#000;border-radius:12px;overflow:hidden;position:relative;}
+.video-container video,.video-container iframe{width:100%;aspect-ratio:16/9;display:block;}
+.video-close{
+  position:absolute;top:-44px;right:0;background:var(--accent);border:none;
+  color:#fff;padding:8px 20px;border-radius:8px;cursor:pointer;
+  font-family:'Outfit',sans-serif;font-weight:600;font-size:.875rem;
+  display:flex;align-items:center;gap:8px;transition:background .2s;
+}
+.video-close:hover{background:var(--accent-hover);}
+.video-locked{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  aspect-ratio:16/9;background:var(--bg-secondary);color:var(--text-primary);
+  gap:16px;text-align:center;padding:40px;
+}
+.video-locked i{font-size:3rem;color:var(--accent2);}
+.video-locked h3{font-family:'Bebas Neue',cursive;font-size:1.8rem;letter-spacing:2px;}
+.video-locked p{color:var(--text-muted);}
+
+/* ── MOVIE DETAIL MODAL ── */
+#detailModal{
+  position:fixed;inset:0;background:rgba(0,0,0,.85);
+  z-index:1500;display:none;overflow-y:auto;
+  backdrop-filter:blur(8px);
+}
+#detailModal.show{display:block;animation:fadeIn .3s ease;}
+.detail-inner{max-width:860px;margin:60px auto;padding:20px;}
+.detail-card{
+  background:var(--bg-modal);border:1px solid var(--glass-border);
+  border-radius:20px;overflow:hidden;
+}
+.detail-hero{
+  position:relative;height:360px;background-size:cover;background-position:center;
+}
+.detail-hero::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(0deg,var(--bg-modal) 0%,rgba(22,22,34,.5) 60%,transparent 100%);
+}
+.detail-close{
+  position:absolute;top:16px;right:16px;z-index:10;
+  background:rgba(0,0,0,.6);border:1px solid var(--glass-border);
+  color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .2s;
+}
+.detail-close:hover{background:var(--accent);}
+.detail-body{padding:28px 32px;}
+.detail-title{font-family:'Bebas Neue',cursive;font-size:2.2rem;letter-spacing:2px;margin-bottom:10px;}
+.detail-meta{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:16px;}
+.meta-tag{
+  background:var(--glass);border:1px solid var(--border);
+  border-radius:6px;padding:4px 12px;font-size:.78rem;color:var(--text-secondary);
+}
+.meta-tag.rating{color:var(--accent2);border-color:rgba(245,166,35,.3);}
+.detail-desc{color:var(--text-secondary);line-height:1.8;margin-bottom:24px;}
+.detail-btns{display:flex;gap:12px;flex-wrap:wrap;}
+
+/* ── PROFILE ── */
+#profileSection{display:none;padding:80px 32px;max-width:800px;margin:0 auto;}
+.profile-header{display:flex;align-items:center;gap:24px;margin-bottom:48px;padding:28px;background:var(--bg-card);border-radius:16px;border:1px solid var(--border);}
+.profile-avatar{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#ff6b35);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;flex-shrink:0;}
+.profile-info h2{font-size:1.4rem;font-weight:700;margin-bottom:4px;}
+.profile-info p{color:var(--text-muted);font-size:.875rem;}
+.profile-badge{display:inline-block;background:rgba(245,166,35,.15);border:1px solid rgba(245,166,35,.3);color:var(--accent2);border-radius:6px;padding:3px 12px;font-size:.75rem;font-weight:700;margin-top:8px;}
+.profile-section-title{font-family:'Bebas Neue',cursive;font-size:1.4rem;letter-spacing:2px;margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+.profile-section-title::before{content:'';width:4px;height:20px;background:var(--accent);border-radius:2px;}
+
+/* ── TOAST ── */
+#toast-container{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;}
+.toast{
+  background:var(--bg-card);border:1px solid var(--glass-border);
+  border-radius:10px;padding:14px 20px;min-width:260px;max-width:360px;
+  display:flex;align-items:center;gap:12px;
+  box-shadow:var(--shadow);animation:slideIn .3s ease;
+  font-size:.875rem;
+}
+.toast.success{border-left:3px solid #22c55e;}
+.toast.error{border-left:3px solid var(--accent);}
+.toast.info{border-left:3px solid #3b82f6;}
+@keyframes slideIn{from{opacity:0;transform:translateX(100%);}to{opacity:1;transform:translateX(0);}}
+@keyframes slideOut{from{opacity:1;transform:translateX(0);}to{opacity:0;transform:translateX(100%);}}
+
+/* ── FOOTER ── */
+footer{
+  background:var(--bg-secondary);border-top:1px solid var(--border);
+  padding:48px 32px 24px;margin-top:60px;
+}
+.footer-grid{display:grid;grid-template-columns:1fr repeat(3,auto);gap:48px;max-width:1200px;margin:0 auto 32px;}
+.footer-brand .logo{font-family:'Bebas Neue',cursive;font-size:1.8rem;color:var(--accent);letter-spacing:3px;}
+.footer-brand p{color:var(--text-muted);font-size:.85rem;margin-top:8px;max-width:280px;line-height:1.7;}
+.footer-col h4{font-weight:700;font-size:.85rem;text-transform:uppercase;letter-spacing:1px;color:var(--text-secondary);margin-bottom:16px;}
+.footer-col ul{list-style:none;display:flex;flex-direction:column;gap:10px;}
+.footer-col ul li a{color:var(--text-muted);text-decoration:none;font-size:.85rem;transition:color .2s;}
+.footer-col ul li a:hover{color:var(--text-primary);}
+.footer-bottom{text-align:center;color:var(--text-muted);font-size:.8rem;padding-top:24px;border-top:1px solid var(--border);max-width:1200px;margin:0 auto;}
+
+/* ── MOBILE NAV ── */
+#mobileNav{
+  position:fixed;bottom:0;left:0;right:0;
+  background:var(--bg-secondary);border-top:1px solid var(--border);
+  display:none;z-index:100;
+  grid-template-columns:repeat(4,1fr);
+}
+.mob-nav-item{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:10px 0;color:var(--text-muted);cursor:pointer;
+  background:none;border:none;font-family:'Outfit',sans-serif;
+  font-size:.65rem;transition:color .2s;
+}
+.mob-nav-item.active,.mob-nav-item:hover{color:var(--accent);}
+.mob-nav-item i{font-size:1.1rem;}
+
+@media(max-width:768px){
+  #navbar{padding:0 16px;}
+  .nav-links{display:none;}
+  .hamburger{display:flex;}
+  #hero{padding:60px 20px 40px;height:75vh;}
+  .section{padding:28px 16px;}
+  .movie-card{flex:0 0 140px;}
+  .movie-card img{aspect-ratio:2/3;}
+  .footer-grid{grid-template-columns:1fr 1fr;gap:28px;}
+  #mobileNav{display:grid;}
+  body{padding-bottom:60px;}
+  .plans-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="logo-text" id="loaderAppName">CINESTREAM</div>
+  <div class="spinner"></div>
+</div>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <a class="nav-logo" id="navAppName" href="#" onclick="showSection('home')">CINESTREAM</a>
+  <ul class="nav-links">
+    <li><a href="#" onclick="showSection('home')" class="active" id="navHome">Home</a></li>
+    <li><a href="#" onclick="document.getElementById('plansSection').scrollIntoView({behavior:'smooth'})">Plans</a></li>
+    <li><a href="#" onclick="showSection('profile')" id="navProfile">Profile</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="search-wrap" id="searchWrap">
+      <input type="text" id="searchInput" placeholder="Search movies..." oninput="searchMovies(this.value)"/>
+      <button class="search-icon" onclick="toggleSearch()"><i class="fas fa-search"></i></button>
+    </div>
+    <button class="btn-auth" id="loginBtn" onclick="openModal('loginModal')">Sign In</button>
+    <div class="avatar-btn" id="avatarBtn" style="display:none;" onclick="toggleDropdown()">
+      <span id="avatarInitial">U</span>
+      <div class="dropdown-menu" id="dropdownMenu">
+        <a href="#" onclick="showSection('profile')"><i class="fas fa-user"></i>My Profile</a>
+        <a href="#" onclick="document.getElementById('plansSection').scrollIntoView({behavior:'smooth'})"><i class="fas fa-crown"></i>Upgrade Plan</a>
+        <button onclick="logout()"><i class="fas fa-sign-out-alt"></i>Sign Out</button>
+      </div>
+    </div>
+    <button class="hamburger" onclick="toggleMobileMenu()">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main id="mainContent">
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-bg" id="heroBg"></div>
+    <div class="hero-content">
+      <div class="hero-badge"><i class="fas fa-fire"></i>TRENDING NOW</div>
+      <h1 class="hero-title" id="heroTitle">LOADING...</h1>
+      <div class="hero-meta">
+        <span class="hero-rating"><i class="fas fa-star"></i> <span id="heroRating">8.5</span></span>
+        <span class="hero-year" id="heroYear">2024</span>
+        <span class="hero-genre" id="heroGenre">Action</span>
+        <span class="hero-dur" id="heroDur">2h 15m</span>
+      </div>
+      <p class="hero-desc" id="heroDesc">Loading description...</p>
+      <div class="hero-btns">
+        <button class="btn-play" id="heroPlayBtn" onclick="playHeroMovie()"><i class="fas fa-play"></i>Watch Now</button>
+        <button class="btn-info" id="heroInfoBtn" onclick="showHeroDetail()"><i class="fas fa-info-circle"></i>More Info</button>
+      </div>
+    </div>
+    <div class="hero-dots" id="heroDots"></div>
+  </section>
+
+  <!-- SEARCH RESULTS -->
+  <div id="searchResults" style="display:none;" class="section">
+    <div class="section-header">
+      <h2 class="section-title"><span class="dot"></span>Search Results</h2>
+      <button class="see-all" onclick="closeSearch()">✕ Close</button>
+    </div>
+    <div class="carousel" id="searchGrid"></div>
+  </div>
+
+  <!-- TRENDING -->
+  <section class="section">
+    <div class="section-header">
+      <h2 class="section-title"><span class="dot"></span>🔥 TRENDING</h2>
+    </div>
+    <div class="carousel-wrap">
+      <button class="carousel-btn prev" onclick="scrollCarousel('trending',-1)"><i class="fas fa-chevron-left"></i></button>
+      <div class="carousel" id="trendingCarousel"></div>
+      <button class="carousel-btn next" onclick="scrollCarousel('trending',1)"><i class="fas fa-chevron-right"></i></button>
+    </div>
+  </section>
+
+  <!-- CATEGORIES -->
+  <section class="section">
+    <div class="section-header">
+      <h2 class="section-title"><span class="dot"></span>BROWSE BY CATEGORY</h2>
+    </div>
+    <div class="cat-pills" id="catPills"></div>
+    <div class="carousel-wrap">
+      <button class="carousel-btn prev" onclick="scrollCarousel('catMovies',-1)"><i class="fas fa-chevron-left"></i></button>
+      <div class="carousel" id="catMoviesCarousel"></div>
+      <button class="carousel-btn next" onclick="scrollCarousel('catMovies',1)"><i class="fas fa-chevron-right"></i></button>
+    </div>
+  </section>
+
+  <!-- NEW RELEASES -->
+  <section class="section">
+    <div class="section-header">
+      <h2 class="section-title"><span class="dot"></span>✨ NEW RELEASES</h2>
+    </div>
+    <div class="carousel-wrap">
+      <button class="carousel-btn prev" onclick="scrollCarousel('newReleases',-1)"><i class="fas fa-chevron-left"></i></button>
+      <div class="carousel" id="newReleasesCarousel"></div>
+      <button class="carousel-btn next" onclick="scrollCarousel('newReleases',1)"><i class="fas fa-chevron-right"></i></button>
+    </div>
+  </section>
+
+  <!-- PLANS -->
+  <section id="plansSection" style="padding:80px 32px;background:linear-gradient(180deg,var(--bg-primary),var(--bg-secondary) 50%,var(--bg-primary));">
+    <div style="text-align:center;margin-bottom:48px;">
+      <div style="font-family:'Bebas Neue',cursive;font-size:2.5rem;letter-spacing:3px;margin-bottom:8px;">CHOOSE YOUR PLAN</div>
+      <p style="color:var(--text-muted);">Unlock unlimited entertainment with our flexible plans</p>
+    </div>
+    <div class="plans-grid" id="plansGrid"></div>
+  </section>
+</main>
+
+<!-- PROFILE SECTION -->
+<div id="profileSection">
+  <div class="profile-header">
+    <div class="profile-avatar" id="profileAvatar">U</div>
+    <div class="profile-info">
+      <h2 id="profileName">User Name</h2>
+      <p id="profileEmail">user@email.com</p>
+      <span class="profile-badge" id="profilePlan">FREE PLAN</span>
+    </div>
+  </div>
+  <div class="profile-section-title">Watch History</div>
+  <div class="carousel" id="historyCarousel" style="gap:16px;"></div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div class="logo" id="footerLogo">CINESTREAM</div>
+      <p>Your ultimate destination for movies, shows, and more. Stream anytime, anywhere.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Navigation</h4>
+      <ul>
+        <li><a href="#">Home</a></li>
+        <li><a href="#">Movies</a></li>
+        <li><a href="#">TV Shows</a></li>
+        <li><a href="#">New Releases</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Account</h4>
+      <ul>
+        <li><a href="#">Sign In</a></li>
+        <li><a href="#">Register</a></li>
+        <li><a href="#">Subscription</a></li>
+        <li><a href="#">Settings</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Support</h4>
+      <ul>
+        <li><a href="#">Help Center</a></li>
+        <li><a href="#">Privacy Policy</a></li>
+        <li><a href="#">Terms of Service</a></li>
+        <li><a href="#">Contact Us</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 <span id="footerAppName">CineStream</span>. All rights reserved. Made with ❤️</p>
+  </div>
+</footer>
+
+<!-- MOBILE NAV -->
+<nav id="mobileNav">
+  <button class="mob-nav-item active" onclick="showSection('home')"><i class="fas fa-home"></i>Home</button>
+  <button class="mob-nav-item" onclick="toggleSearch()"><i class="fas fa-search"></i>Search</button>
+  <button class="mob-nav-item" onclick="document.getElementById('plansSection').scrollIntoView({behavior:'smooth'})"><i class="fas fa-crown"></i>Plans</button>
+  <button class="mob-nav-item" onclick="showSection('profile')"><i class="fas fa-user"></i>Profile</button>
+</nav>
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('loginModal')"><i class="fas fa-times"></i></button>
+    <h2>SIGN IN</h2>
+    <p class="sub">Welcome back! Enter your credentials to continue.</p>
+    <div class="modal-error" id="loginError"></div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="loginEmail" placeholder="you@example.com"/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="loginPassword" placeholder="••••••••"/>
+    </div>
+    <button class="btn-submit" onclick="login()">Sign In</button>
+    <div class="modal-switch">Don't have an account? <a onclick="switchModal('loginModal','signupModal')">Create one</a></div>
+  </div>
+</div>
+
+<!-- SIGNUP MODAL -->
+<div class="modal-overlay" id="signupModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('signupModal')"><i class="fas fa-times"></i></button>
+    <h2>CREATE ACCOUNT</h2>
+    <p class="sub">Join CineStream and start watching today.</p>
+    <div class="modal-error" id="signupError"></div>
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="signupName" placeholder="John Doe"/>
+    </div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="signupEmail" placeholder="you@example.com"/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="signupPassword" placeholder="Min 6 characters"/>
+    </div>
+    <button class="btn-submit" onclick="signup()">Create Account</button>
+    <div class="modal-switch">Already have an account? <a onclick="switchModal('signupModal','loginModal')">Sign in</a></div>
+  </div>
+</div>
+
+<!-- VIDEO MODAL -->
+<div id="videoModal">
+  <div class="video-container">
+    <button class="video-close" onclick="closeVideo()"><i class="fas fa-times"></i>Close</button>
+    <div id="videoContent"></div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div id="detailModal">
+  <div class="detail-inner">
+    <div class="detail-card" id="detailCard"></div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+// ══════════════════════════════════════════════
+//  DATABASE (LocalStorage)
+// ══════════════════════════════════════════════
+const DB = {
+  get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
+  set(key, val) { localStorage.setItem(key, JSON.stringify(val)); },
+  remove(key) { localStorage.removeItem(key); }
+};
+
+// ══════════════════════════════════════════════
+//  DEFAULT DATA
+// ══════════════════════════════════════════════
+const DEFAULT_MOVIES = [
+  { id:'m1', title:'Inception', genre:'Sci-Fi', category:'Action', year:2010, rating:8.8, duration:'2h 28m',
+    description:'A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.',
+    thumbnail:'https://image.tmdb.org/t/p/w500/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg',
+    videoUrl:'https://www.w3schools.com/html/mov_bbb.mp4', subscription:'basic', trending:true, newRelease:false },
+  { id:'m2', title:'Interstellar', genre:'Sci-Fi', category:'Drama', year:2014, rating:8.6, duration:'2h 49m',
+    description:'A team of explorers travel through a wormhole in space in an attempt to ensure humanity\'s survival.',
+    thumbnail:'https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg',
+    videoUrl:'https://www.w3schools.com/html/mov_bbb.mp4', subscription:'basic', trending:true, newRelease:false },
+  { id:'m3', title:'The Dark Knight', genre:'Action', category:'Action', year:2008, rating:9.0, duration:'2h 32m',
+    description:'When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological and physical tests.',
+    thumbnail:'https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg',
+    videoUrl:'https://www.w3schools.com/html/mov_bbb.mp4', subscription:'free', trending:true, newRelease:false },
+  { id:'m4', title:'Avengers: Endgame', genre:'Action', category:'Action', year:2019, rating:8.4, duration:'3h 1m',
+    description:'After the devastating events of Infinity War, the universe is in ruins. The remaining Avengers must do whatever it takes to undo Thanos\'s actions.',
+    thumbnail:'https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg',
+    videoUrl:'https://www.w3schools.com/html/mov_bbb.mp4', subscription:'premium', trending:true, newRelease:false },
+  { id:'m5', title:'Parasite', genre:'Thriller', category:'Drama', year:2019, rating:8.5, duration:'2h 12m',
+    description:'Greed and class discrimination threaten the newly formed symbiotic relationship between the wealthy Park family and the destitute Kim clan.',
+    thumbnail:'https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg',
+    videoUrl:'https://www.w3schools.com/html/mov_bbb.mp4', subscription:'premium', trending:false, newRelease:true },
+  { id:'m6', title:'Oppenheimer', genre:'Drama', category:'Drama', year:2023, rating:8.3, duration:'3h 0m',
+    description:'The story of J. Robert Oppenheimer\'s role in the development of the atomic bomb during World War II.',
+    thumbnail:'https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg',
+    videoUrl:'https://www.w3schools.com/html/mov_bbb.mp4', subscription:'vip', trending:false, newRelease:true },
+  { id:'m7', title:'The Revenant', genre:'Adventure', category:'Action', year:2015, rating:8.0, duration:'2h 36m',
+    description:'A frontiersman on a fur trading expedition in the 1820s fights for survival after being left for dead.',
+    thumbnail:'https://image.tmdb.org/t/p/w500/ji3ecJphATlVgV1IIyz3i9WuEBj.jpg',
+    videoUrl:'https://www.w3schools.com/html/mov_bbb.mp4', subscription:'basic', trending:false, newRelease:true },
+  { id:'m8', title:'Dune: Part Two', genre:'Sci-Fi', category:'Action', year:2024, rating:8.5, duration:'2h 46m',
+    description:'Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.',
+    thumbnail:'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',
+    videoUrl:'https://www.w3schools.com/html/mov_bbb.mp4', subscription:'premium', trending:true, newRelease:true },
+  { id:'m9', title:'Everything Everywhere', genre:'Comedy', category:'Comedy', year:2022, rating:7.8, duration:'2h 19m',
+    description:'A middle-aged Chinese immigrant is swept up into an insane adventure in which she alone can save existence.',
+    thumbnail:'https://image.tmdb.org/t/p/w500/w3LxiVYdWWRvEVdn5RYq6jIqkb1.jpg',
+    videoUrl:'https://www.w3schools.com/html/mov_bbb.mp4', subscription:'basic', trending:false, newRelease:true },
+  { id:'m10', title:'Gladiator II', genre:'Action', category:'Action', year:2024, rating:7.2, duration:'2h 30m',
+    description:'After years in exile, Lucius is forced to enter the Colosseum after his home is conquered by tyrannical emperors.',
+    thumbnail:'https://image.tmdb.org/t/p/w500/f1Ch7lWFkDmYRPFCyg2G3mwrVqA.jpg',
+    videoUrl:'https://www.w3schools.com/html/mov_bbb.mp4', subscription:'vip', trending:true, newRelease:true }
+];
+
+const DEFAULT_PLANS = [
+  { id:'free', name:'Basic', price:0, period:'Forever', color:'', popular:false,
+    features:['Access to free movies','720p HD Quality','Watch on 1 device','Limited content'],
+    restrictions:['No premium content','No downloads','Ads included'] },
+  { id:'basic', name:'Premium', price:299, period:'month', color:'', popular:true,
+    features:['Unlimited movies & shows','Full HD 1080p Quality','Watch on 2 devices','Download for offline','No ads'],
+    restrictions:['No VIP exclusive content'] },
+  { id:'premium', name:'VIP', price:599, period:'month', color:'', popular:false,
+    features:['All Premium features','4K Ultra HD Quality','Watch on 5 devices','Early access to new releases','VIP exclusive content','Priority support'],
+    restrictions:[] }
+];
+
+const DEFAULT_APP = { name:'CineStream', logo:'', themeColor:'#e50914' };
+const DEFAULT_USERS = [
+  { id:'u1', name:'Demo User', email:'demo@test.com', password:'demo123', role:'user', plan:'basic', joinDate:'2024-01-15' },
+  { id:'u2', name:'Staff Member', email:'staff@test.com', password:'staff123', role:'staff', plan:'vip', joinDate:'2024-02-01' },
+  { id:'u3', name:'Admin User', email:'admin@test.com', password:'admin123', role:'admin', plan:'vip', joinDate:'2024-01-01' }
+];
+
+// Initialize DB
+function initDB() {
+  if (!DB.get('movies')) DB.set('movies', DEFAULT_MOVIES);
+  if (!DB.get('plans')) DB.set('plans', DEFAULT_PLANS);
+  if (!DB.get('appSettings')) DB.set('appSettings', DEFAULT_APP);
+  if (!DB.get('users')) DB.set('users', DEFAULT_USERS);
+}
+
+// ══════════════════════════════════════════════
+//  APP STATE
+// ══════════════════════════════════════════════
+let currentUser = null;
+let heroMovies = [];
+let heroIndex = 0;
+let heroInterval = null;
+let currentCategory = 'All';
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  initDB();
+  applyAppSettings();
+  loadCurrentUser();
+  renderHero();
+  renderTrending();
+  renderCategories();
+  renderCategoryMovies('All');
+  renderNewReleases();
+  renderPlans();
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+    setTimeout(() => document.getElementById('loader').style.display='none', 500);
+  }, 1800);
+  window.addEventListener('scroll', () => {
+    const nb = document.getElementById('navbar');
+    nb.classList.toggle('scrolled', window.scrollY > 50);
+  });
+  // Close dropdowns on outside click
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.avatar-btn')) {
+      document.getElementById('dropdownMenu').classList.remove('show');
+    }
+  });
+});
+
+// ══════════════════════════════════════════════
+//  SETTINGS
+// ══════════════════════════════════════════════
+function applyAppSettings() {
+  const s = DB.get('appSettings') || DEFAULT_APP;
+  const name = s.name || 'CineStream';
+  document.getElementById('loaderAppName').textContent = name.toUpperCase();
+  document.getElementById('navAppName').textContent = name.toUpperCase();
+  document.getElementById('footerLogo').textContent = name.toUpperCase();
+  document.getElementById('footerAppName').textContent = name;
+  document.title = name + ' - Watch Movies & Shows';
+  if (s.themeColor) {
+    document.documentElement.style.setProperty('--accent', s.themeColor);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════════
+function loadCurrentUser() {
+  const uid = DB.get('currentUser');
+  if (uid) {
+    const users = DB.get('users') || [];
+    currentUser = users.find(u => u.id === uid) || null;
+  }
+  updateAuthUI();
+}
+
+function updateAuthUI() {
+  const loginBtn = document.getElementById('loginBtn');
+  const avatarBtn = document.getElementById('avatarBtn');
+  const avatarInitial = document.getElementById('avatarInitial');
+  if (currentUser) {
+    loginBtn.style.display = 'none';
+    avatarBtn.style.display = 'flex';
+    avatarInitial.textContent = currentUser.name.charAt(0).toUpperCase();
+    // Update profile
+    document.getElementById('profileAvatar').textContent = currentUser.name.charAt(0).toUpperCase();
+    document.getElementById('profileName').textContent = currentUser.name;
+    document.getElementById('profileEmail').textContent = currentUser.email;
+    const plan = (DB.get('plans') || []).find(p => p.id === currentUser.plan);
+    document.getElementById('profilePlan').textContent = plan ? plan.name.toUpperCase() + ' PLAN' : 'FREE PLAN';
+  } else {
+    loginBtn.style.display = 'flex';
+    avatarBtn.style.display = 'none';
+  }
+}
+
+function login() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  errEl.classList.remove('show');
+  if (!email || !pass) { showErr(errEl, 'Please fill all fields.'); return; }
+  const users = DB.get('users') || [];
+  const user = users.find(u => u.email === email && u.password === pass);
+  if (!user) { showErr(errEl, 'Invalid email or password.'); return; }
+  DB.set('currentUser', user.id);
+  currentUser = user;
+  updateAuthUI();
+  closeModal('loginModal');
+  showToast('Welcome back, ' + user.name + '! 🎬', 'success');
+}
+
+function signup() {
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const pass = document.getElementById('signupPassword').value;
+  const errEl = document.getElementById('signupError');
+  errEl.classList.remove('show');
+  if (!name || !email || !pass) { showErr(errEl, 'Please fill all fields.'); return; }
+  if (pass.length < 6) { showErr(errEl, 'Password must be at least 6 characters.'); return; }
+  const users = DB.get('users') || [];
+  if (users.find(u => u.email === email)) { showErr(errEl, 'Email already registered.'); return; }
+  const newUser = {
+    id: 'u' + Date.now(), name, email, password: pass,
+    role: 'user', plan: 'free', joinDate: new Date().toISOString().split('T')[0]
+  };
+  users.push(newUser);
+  DB.set('users', users);
+  DB.set('currentUser', newUser.id);
+  currentUser = newUser;
+  updateAuthUI();
+  closeModal('signupModal');
+  showToast('Account created! Welcome to CineStream 🎉', 'success');
+}
+
+function logout() {
+  DB.remove('currentUser');
+  currentUser = null;
+  updateAuthUI();
+  showSection('home');
+  showToast('Signed out successfully.', 'info');
+}
+
+function showErr(el, msg) { el.textContent = msg; el.classList.add('show'); }
+
+// ══════════════════════════════════════════════
+//  HERO
+// ══════════════════════════════════════════════
+function renderHero() {
+  const movies = DB.get('movies') || [];
+  heroMovies = movies.filter(m => m.trending).slice(0, 5);
+  if (!heroMovies.length) heroMovies = movies.slice(0, 5);
+  renderHeroSlide(0);
+  const dots = document.getElementById('heroDots');
+  dots.innerHTML = heroMovies.map((_, i) =>
+    `<span class="hero-dot ${i===0?'active':''}" onclick="goHeroSlide(${i})"></span>`
+  ).join('');
+  heroInterval = setInterval(() => goHeroSlide((heroIndex + 1) % heroMovies.length), 5000);
+}
+
+function renderHeroSlide(idx) {
+  const m = heroMovies[idx];
+  if (!m) return;
+  heroIndex = idx;
+  document.getElementById('heroBg').style.backgroundImage = `url('${m.thumbnail}')`;
+  document.getElementById('heroTitle').textContent = m.title;
+  document.getElementById('heroRating').textContent = m.rating;
+  document.getElementById('heroYear').textContent = m.year;
+  document.getElementById('heroGenre').textContent = m.genre;
+  document.getElementById('heroDur').textContent = m.duration;
+  document.getElementById('heroDesc').textContent = m.description;
+  // Update dots
+  document.querySelectorAll('.hero-dot').forEach((d,i) => d.classList.toggle('active', i===idx));
+}
+
+function goHeroSlide(idx) {
+  clearInterval(heroInterval);
+  renderHeroSlide(idx);
+  heroInterval = setInterval(() => goHeroSlide((heroIndex + 1) % heroMovies.length), 5000);
+}
+
+function playHeroMovie() { openMoviePlayer(heroMovies[heroIndex]); }
+function showHeroDetail() { openDetailModal(heroMovies[heroIndex]); }
+
+// ══════════════════════════════════════════════
+//  MOVIE CARDS
+// ══════════════════════════════════════════════
+function createMovieCard(movie) {
+  const plans = { free:0, basic:1, premium:2, vip:3 };
+  const userPlanLevel = currentUser ? (plans[currentUser.plan] ?? 0) : 0;
+  const reqLevel = plans[movie.subscription] ?? 0;
+  const locked = reqLevel > userPlanLevel;
+
+  const card = document.createElement('div');
+  card.className = 'movie-card';
+  card.innerHTML = `
+    <img src="${movie.thumbnail}" alt="${movie.title}" loading="lazy"
+         onerror="this.src='https://via.placeholder.com/180x270/1a1a26/ffffff?text=${encodeURIComponent(movie.title)}'"/>
+    ${locked ? `<div class="lock-badge"><i class="fas fa-lock"></i> ${movie.subscription.toUpperCase()}</div>` : ''}
+    <div class="card-play-btn"><i class="fas fa-play"></i></div>
+    <div class="movie-card-overlay">
+      <div class="movie-card-title">${movie.title}</div>
+      <div class="movie-card-meta">
+        <span class="movie-card-rating"><i class="fas fa-star"></i> ${movie.rating}</span>
+        <span class="movie-card-year">${movie.year}</span>
+      </div>
+    </div>`;
+  card.onclick = () => openDetailModal(movie);
+  return card;
+}
+
+function renderTrending() {
+  const movies = DB.get('movies') || [];
+  const trending = movies.filter(m => m.trending);
+  const c = document.getElementById('trendingCarousel');
+  c.innerHTML = '';
+  trending.forEach(m => c.appendChild(createMovieCard(m)));
+}
+
+function renderCategories() {
+  const movies = DB.get('movies') || [];
+  const cats = ['All', ...new Set(movies.map(m => m.category))];
+  const pills = document.getElementById('catPills');
+  pills.innerHTML = cats.map(c =>
+    `<button class="cat-pill ${c==='All'?'active':''}" onclick="selectCategory('${c}',this)">${c}</button>`
+  ).join('');
+}
+
+function selectCategory(cat, el) {
+  document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  currentCategory = cat;
+  renderCategoryMovies(cat);
+}
+
+function renderCategoryMovies(cat) {
+  const movies = DB.get('movies') || [];
+  const filtered = cat === 'All' ? movies : movies.filter(m => m.category === cat);
+  const c = document.getElementById('catMoviesCarousel');
+  c.innerHTML = '';
+  filtered.forEach(m => c.appendChild(createMovieCard(m)));
+}
+
+function renderNewReleases() {
+  const movies = DB.get('movies') || [];
+  const newRel = movies.filter(m => m.newRelease);
+  const c = document.getElementById('newReleasesCarousel');
+  c.innerHTML = '';
+  newRel.forEach(m => c.appendChild(createMovieCard(m)));
+}
+
+// ══════════════════════════════════════════════
+//  PLANS
+// ══════════════════════════════════════════════
+function renderPlans() {
+  const plans = DB.get('plans') || DEFAULT_PLANS;
+  const grid = document.getElementById('plansGrid');
+  grid.innerHTML = plans.map(p => `
+    <div class="plan-card ${p.popular ? 'popular' : ''}">
+      <div class="plan-name">${p.name}</div>
+      <div class="plan-price">
+        <span class="amount">${p.price === 0 ? 'FREE' : '₹' + p.price}</span>
+        ${p.price > 0 ? `<span class="period"> / ${p.period}</span>` : ''}
+      </div>
+      <ul class="plan-features">
+        ${p.features.map(f => `<li><i class="fas fa-check-circle"></i>${f}</li>`).join('')}
+        ${(p.restrictions||[]).map(f => `<li class="off"><i class="fas fa-times-circle"></i>${f}</li>`).join('')}
+      </ul>
+      <button class="btn-plan ${p.popular ? 'primary' : 'secondary'}" onclick="subscribePlan('${p.id}')">
+        ${p.price === 0 ? 'Get Started' : 'Subscribe Now'}
+      </button>
+    </div>
+  `).join('');
+}
+
+function subscribePlan(planId) {
+  if (!currentUser) { openModal('loginModal'); return; }
+  const users = DB.get('users') || [];
+  const idx = users.findIndex(u => u.id === currentUser.id);
+  if (idx > -1) {
+    users[idx].plan = planId;
+    DB.set('users', users);
+    currentUser = users[idx];
+    updateAuthUI();
+  }
+  const plan = (DB.get('plans') || []).find(p => p.id === planId);
+  showToast(`Subscribed to ${plan?.name || planId} plan! 🎉`, 'success');
+  renderTrending();
+  renderCategoryMovies(currentCategory);
+  renderNewReleases();
+}
+
+// ══════════════════════════════════════════════
+//  MOVIE PLAYER + DETAIL
+// ══════════════════════════════════════════════
+function canWatch(movie) {
+  const plans = { free:0, basic:1, premium:2, vip:3 };
+  const userPlanLevel = currentUser ? (plans[currentUser.plan] ?? 0) : 0;
+  const reqLevel = plans[movie.subscription] ?? 0;
+  return reqLevel <= userPlanLevel;
+}
+
+function openMoviePlayer(movie) {
+  if (!currentUser) { openModal('loginModal'); return; }
+  const modal = document.getElementById('videoModal');
+  const content = document.getElementById('videoContent');
+  modal.classList.add('show');
+  document.body.style.overflow = 'hidden';
+  if (canWatch(movie)) {
+    const isYT = movie.videoUrl && movie.videoUrl.includes('youtube');
+    if (isYT) {
+      const vid = movie.videoUrl.includes('watch?v=') ? movie.videoUrl.split('watch?v=')[1].split('&')[0] : movie.videoUrl.split('/').pop();
+      content.innerHTML = `<iframe src="https://www.youtube.com/embed/${vid}?autoplay=1" allowfullscreen allow="autoplay"></iframe>`;
+    } else {
+      content.innerHTML = `<video controls autoplay src="${movie.videoUrl}">Your browser does not support video.</video>`;
+    }
+    // Add to history
+    addToHistory(movie.id);
+  } else {
+    const plan = (DB.get('plans') || []).find(p => p.id === movie.subscription);
+    content.innerHTML = `
+      <div class="video-locked">
+        <i class="fas fa-lock"></i>
+        <h3>Premium Content</h3>
+        <p>This movie requires <strong>${plan?.name || movie.subscription}</strong> plan or above.</p>
+        <button class="btn-play" style="margin-top:16px;" onclick="closeVideo();document.getElementById('plansSection').scrollIntoView({behavior:'smooth'})">
+          <i class="fas fa-crown"></i>Upgrade Now
+        </button>
+      </div>`;
+  }
+}
+
+function addToHistory(movieId) {
+  if (!currentUser) return;
+  const key = 'history_' + currentUser.id;
+  let hist = DB.get(key) || [];
+  hist = [movieId, ...hist.filter(id => id !== movieId)].slice(0, 20);
+  DB.set(key, hist);
+}
+
+function closeVideo() {
+  const modal = document.getElementById('videoModal');
+  modal.classList.remove('show');
+  document.getElementById('videoContent').innerHTML = '';
+  document.body.style.overflow = '';
+}
+
+function openDetailModal(movie) {
+  const modal = document.getElementById('detailModal');
+  const card = document.getElementById('detailCard');
+  card.innerHTML = `
+    <div class="detail-hero" style="background-image:url('${movie.thumbnail}')">
+      <button class="detail-close" onclick="closeDetailModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="detail-body">
+      <h2 class="detail-title">${movie.title}</h2>
+      <div class="detail-meta">
+        <span class="meta-tag rating"><i class="fas fa-star"></i> ${movie.rating}</span>
+        <span class="meta-tag">${movie.year}</span>
+        <span class="meta-tag">${movie.genre}</span>
+        <span class="meta-tag">${movie.duration}</span>
+        <span class="meta-tag">${movie.subscription.toUpperCase()}</span>
+      </div>
+      <p class="detail-desc">${movie.description}</p>
+      <div class="detail-btns">
+        <button class="btn-play" onclick="closeDetailModal();openMoviePlayer(${JSON.stringify(movie).replace(/"/g,'&quot;')})">
+          <i class="fas fa-play"></i>Watch Now
+        </button>
+        <button class="btn-info" onclick="closeDetailModal()">
+          <i class="fas fa-times"></i>Close
+        </button>
+      </div>
+    </div>`;
+  modal.classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDetailModal() {
+  document.getElementById('detailModal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+// ══════════════════════════════════════════════
+//  SEARCH
+// ══════════════════════════════════════════════
+function toggleSearch() {
+  const wrap = document.getElementById('searchWrap');
+  wrap.classList.toggle('open');
+  if (wrap.classList.contains('open')) document.getElementById('searchInput').focus();
+  else { document.getElementById('searchInput').value = ''; closeSearch(); }
+}
+
+function searchMovies(q) {
+  const sr = document.getElementById('searchResults');
+  const grid = document.getElementById('searchGrid');
+  if (!q.trim()) { sr.style.display = 'none'; return; }
+  const movies = DB.get('movies') || [];
+  const results = movies.filter(m =>
+    m.title.toLowerCase().includes(q.toLowerCase()) ||
+    m.genre.toLowerCase().includes(q.toLowerCase()) ||
+    m.category.toLowerCase().includes(q.toLowerCase())
+  );
+  sr.style.display = 'block';
+  grid.innerHTML = '';
+  if (results.length) {
+    results.forEach(m => grid.appendChild(createMovieCard(m)));
+  } else {
+    grid.innerHTML = '<p style="color:var(--text-muted);padding:20px;">No movies found.</p>';
+  }
+  sr.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function closeSearch() {
+  document.getElementById('searchResults').style.display = 'none';
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchWrap').classList.remove('open');
+}
+
+// ══════════════════════════════════════════════
+//  CAROUSEL SCROLL
+// ══════════════════════════════════════════════
+function scrollCarousel(id, dir) {
+  const map = { trending: 'trendingCarousel', catMovies: 'catMoviesCarousel', newReleases: 'newReleasesCarousel' };
+  const el = document.getElementById(map[id] || id);
+  if (el) el.scrollBy({ left: dir * 600, behavior: 'smooth' });
+}
+
+// ══════════════════════════════════════════════
+//  SECTIONS
+// ══════════════════════════════════════════════
+function showSection(sec) {
+  const main = document.getElementById('mainContent');
+  const profile = document.getElementById('profileSection');
+  if (sec === 'home') {
+    main.style.display = 'block';
+    profile.style.display = 'none';
+  } else if (sec === 'profile') {
+    if (!currentUser) { openModal('loginModal'); return; }
+    main.style.display = 'none';
+    profile.style.display = 'block';
+    renderHistory();
+  }
+  // Nav active state
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  const map = { home: 'navHome', profile: 'navProfile' };
+  if (map[sec]) document.getElementById(map[sec])?.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderHistory() {
+  const key = 'history_' + (currentUser?.id || '');
+  const hist = DB.get(key) || [];
+  const movies = DB.get('movies') || [];
+  const histMovies = hist.map(id => movies.find(m => m.id === id)).filter(Boolean);
+  const c = document.getElementById('historyCarousel');
+  c.innerHTML = '';
+  if (histMovies.length) {
+    histMovies.forEach(m => c.appendChild(createMovieCard(m)));
+  } else {
+    c.innerHTML = '<p style="color:var(--text-muted);padding:20px;">No watch history yet. Start watching!</p>';
+  }
+}
+
+// ══════════════════════════════════════════════
+//  MODALS
+// ══════════════════════════════════════════════
+function openModal(id) {
+  document.getElementById(id).classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+  document.body.style.overflow = '';
+}
+function switchModal(from, to) { closeModal(from); openModal(to); }
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(ov => {
+  ov.addEventListener('click', e => { if (e.target === ov) { closeModal(ov.id); document.body.style.overflow = ''; }});
+});
+document.getElementById('detailModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('detailModal')) closeDetailModal();
+});
+
+// ══════════════════════════════════════════════
+//  UI HELPERS
+// ══════════════════════════════════════════════
+function toggleDropdown() {
+  document.getElementById('dropdownMenu').classList.toggle('show');
+}
+function toggleMobileMenu() { /* simplified: toggle search */ toggleSearch(); }
+
+function showToast(msg, type = 'info') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  const icons = { success: 'fa-check-circle', error: 'fa-times-circle', info: 'fa-info-circle' };
+  t.innerHTML = `<i class="fas ${icons[type]||'fa-info-circle'}" style="color:${type==='success'?'#22c55e':type==='error'?'var(--accent)':'#3b82f6'}"></i>${msg}`;
+  c.appendChild(t);
+  setTimeout(() => { t.style.animation = 'slideOut .3s ease forwards'; setTimeout(() => t.remove(), 300); }, 3500);
+}
+</script>
+</body>
+</html>
